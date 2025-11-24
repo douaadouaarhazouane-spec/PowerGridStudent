@@ -6,9 +6,15 @@ from Terrain import Terrain, Case
 
 class TestTerrain(unittest.TestCase):
 
+    
     def test_chargement(self):
-        # TODO
-        self.fail()
+        t = Terrain()
+        t.charger("terrains/t1.txt")
+
+        self.assertEqual(len(t.cases), 2)
+        self.assertEqual(len(t.cases[0]), 3)
+        self.assertEqual(t.cases[0][0], Case.ENTREE)
+        self.assertEqual(t.cases[1][0], Case.CLIENT)
 
     def test_accesseur(self):
         t = Terrain()

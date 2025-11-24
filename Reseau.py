@@ -34,19 +34,92 @@ class Reseau:
         self.strat = strat
 
     def valider_reseau(self) -> bool:
-        # TODO
-        return False
+        """
+        Valide la structure du réseau :
+        - il doit y avoir au moins un noeud ;
+        - le noeud d'entrée doit être défini et exister ;
+        - tous les arcs doivent relier des noeuds existants ;
+        - tous les noeuds doivent être accessibles depuis l'entrée
+          (graphe connexe par rapport à l'entrée).
+        """
+        # Au moins un noeud
+        if not self.noeuds:
+            return False
+
+        # Entrée valide
+        if self.noeud_entree not in self.noeuds:
+            return False
+
+        # Construire la liste d'adjacence et vérifier au passage les arcs
+        adj: dict[int, set[int]] = {n: set() for n in self.noeuds.keys()}
+        for n1, n2 in self.arcs:
+            if n1 not in self.noeuds or n2 not in self.noeuds:
+                # Arc vers un noeud inexistant → réseau invalide
+                return False
+            adj[n1].add(n2)
+            adj[n2].add(n1)
+
+        # Parcours en profondeur (ou largeur) depuis l'entrée
+        visites = set()
+        pile = [self.noeud_entree]
+
+        while pile:
+            n = pile.pop()
+            if n in visites:
+                continue
+            visites.add(n)
+            for voisin in adj[n]:
+                if voisin not in visites:
+                    pile.append(voisin)
+
+        # Tous les noeuds doivent être atteints
+        return len(visites) == len(self.noeuds)
 
     def valider_distribution(self, t: Terrain) -> bool:
-        # TODO
-        return False
+        """
+        Vérifie que tous les clients du terrain sont "couverts"
+        par des noeuds du réseau.
+
+        On considère que :
+        - chaque case Case.CLIENT doit avoir un noeud du réseau
+          exactement sur ses coordonnées.
+        """
+        # Récupérer toutes les coordonnées de clients sur le terrain
+        clients = []
+        for lig, ligne in enumerate(t.cases):
+            for col, c in enumerate(ligne):
+                if c == Case.CLIENT:
+                    clients.append((lig, col))
+
+        # Ensemble des coordonnées de noeuds
+        coords_noeuds = set(self.noeuds.values())
+
+        # Chaque client doit être à une position de noeud
+        for coord_client in clients:
+            if coord_client not in coords_noeuds:
+                return False
+
+        return True
 
     def configurer(self, t: Terrain):
         self.noeud_entree, self.noeuds, self.arcs  = self.strat.configurer(t)
 
     def afficher(self) -> None:
-        # TODO
-        pass
+        """
+        Affiche une représentation textuelle simple du réseau :
+        - noeud d'entrée
+        - liste des noeuds avec leurs coordonnées
+        - liste des arcs
+        """
+        print("=== Réseau ===")
+        print(f"Noeud d'entrée : {self.noeud_entree}")
+        print("Noeuds :")
+        for n, coord in self.noeuds.items():
+            print(f"  {n} -> {coord}")
+        print("Arcs :")
+        for n1, n2 in self.arcs:
+            print(f"  ({n1}, {n2})")
+        print("================")
 
     def afficher_avec_terrain(self, t: Terrain) -> None:
         for ligne, l in enumerate(t.cases):
